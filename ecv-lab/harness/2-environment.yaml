@@ -1,0 +1,7 @@
+# Harness > ecv-team-x > Environments > + New Environment > YAML  (paste, then Save)
+environment:
+  name: ecv-dev
+  identifier: ecv_dev
+  orgIdentifier: ECVbootcamp
+  projectIdentifier: ecv_team_x
+  type: PreProduction

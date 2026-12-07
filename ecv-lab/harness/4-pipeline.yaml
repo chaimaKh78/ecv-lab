@@ -1,0 +1,88 @@
+pipeline:
+  repo:
+    name: chaimaKh78/ecv-lab
+    connector: github
+  clone:
+    enabled: true
+    depth: 1
+  stages:
+    - name: Build and Push API Gateway
+      id: build_api_gateway
+      runtime: cloud
+      steps:
+        - name: Build and Push API Gateway
+          id: build_and_push
+          template:
+            uses: buildAndPushToDocker
+            with:
+              connector: dockerhub
+              repo: chaima199/ecv-api-gateway
+              tags:
+                - "${{ pipeline.seq_id }}"
+              caching: true
+              dockerfile: ecv-lab/services/api-gateway/Dockerfile
+              context: ecv-lab/services/api-gateway
+    - name: Build and Push Eureka Server
+      id: build_eureka_server
+      runtime: cloud
+      steps:
+        - name: Build and Push Eureka Server
+          id: build_and_push
+          template:
+            uses: buildAndPushToDocker
+            with:
+              connector: dockerhub
+              repo: chaima199/ecv-eureka-server
+              tags:
+                - "${{ pipeline.seq_id }}"
+              caching: true
+              dockerfile: ecv-lab/services/eureka-server/Dockerfile
+              context: ecv-lab/services/eureka-server
+    - name: Build and Push User Service
+      id: build_user_service
+      runtime: cloud
+      steps:
+        - name: Build and Push User Service
+          id: build_and_push
+          template:
+            uses: buildAndPushToDocker
+            with:
+              connector: dockerhub
+              repo: chaima199/ecv-user-service
+              tags:
+                - "${{ pipeline.seq_id }}"
+              caching: true
+              dockerfile: ecv-lab/services/user-service/Dockerfile
+              context: ecv-lab/services/user-service
+    - name: Build and Push Message Service
+      id: build_message_service
+      runtime: cloud
+      steps:
+        - name: Build and Push Message Service
+          id: build_and_push
+          template:
+            uses: buildAndPushToDocker
+            with:
+              connector: dockerhub
+              repo: chaima199/ecv-message-service
+              tags:
+                - "${{ pipeline.seq_id }}"
+              caching: true
+              dockerfile: ecv-lab/services/message-service/Dockerfile
+              context: ecv-lab/services/message-service
+    - name: Build and Push Post Service
+      id: build_post_service
+      runtime: cloud
+      steps:
+        - name: Build and Push Post Service
+          id: build_and_push
+          template:
+            uses: buildAndPushToDocker
+            with:
+              connector: dockerhub
+              repo: chaima199/ecv-post-service
+              tags:
+                - "${{ pipeline.seq_id }}"
+              caching: true
+              dockerfile: ecv-lab/services/post-service/Dockerfile
+              context: ecv-lab/services/post-service

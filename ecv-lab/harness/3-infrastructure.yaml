@@ -1,0 +1,15 @@
+# Harness > Environments > ecv-dev > Infrastructure Definitions > + New > YAML  (paste, then Save)
+# "Where" to deploy: your cluster (through the k8s-ecv connector and its delegate), namespace ecv-team-x.
+infrastructureDefinition:
+  name: ecv-team-x-cluster
+  identifier: ecv_team_x_cluster
+  orgIdentifier: ECVbootcamp
+  projectIdentifier: ecv_team_x
+  environmentRef: ecv_dev
+  deploymentType: Kubernetes
+  type: KubernetesDirect
+  spec:
+    connectorRef: k8s_ecv
+    namespace: ecv-team-x
+    releaseName: release-<+INFRA_KEY_SHORT_ID>
+  allowSimultaneousDeployments: false

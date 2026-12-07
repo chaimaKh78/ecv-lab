@@ -1,0 +1,26 @@
+# Harness > ecv-team-x > Services > + New Service > YAML  (paste, then Save)
+service:
+  name: ecv-backend
+  identifier: ecv_backend
+  orgIdentifier: ECVbootcamp
+  projectIdentifier: ecv_team_x
+  serviceDefinition:
+    type: Kubernetes
+    spec:
+      manifests:
+        - manifest:
+            identifier: ecv_backend_manifests
+            type: K8sManifest
+            spec:
+              store:
+                type: Github
+                spec:
+                  connectorRef: github
+                  gitFetchType: Branch
+                  branch: main
+                  paths:
+                    - ecv-lab/deploy/templates
+              valuesPaths:
+                - ecv-lab/deploy/values.yaml
+              skipResourceVersioning: true
+              enableDeclarativeRollback: false
