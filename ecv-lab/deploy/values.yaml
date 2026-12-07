@@ -1,0 +1,5 @@
+# Values used by Harness to fill the templates in deploy/templates/.
+# Harness replaces ${{ pipeline.sequenceId }} with the run number (1, 2, 3...),
+# the same tag the CI stages pushed to Docker Hub.
+registry: chaima199
+tag: "${{ pipeline.sequenceId }}"

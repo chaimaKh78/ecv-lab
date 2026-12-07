@@ -1,0 +1,69 @@
+# One MySQL server (one pod) to save resources, but 4 separate databases,
+# each with its own user that can only access its own database.
+# The microservices stay isolated from each other's data.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql-init
+type: Opaque
+stringData:
+  # runs once, when MySQL starts with an empty data directory (lab-only passwords)
+  init.sql: |
+    CREATE DATABASE IF NOT EXISTS gatewaydb;
+    CREATE DATABASE IF NOT EXISTS userdb;
+    CREATE DATABASE IF NOT EXISTS postdb;
+    CREATE DATABASE IF NOT EXISTS messagedb;
+    CREATE USER IF NOT EXISTS 'gateway'@'%' IDENTIFIED BY 'app';
+    CREATE USER IF NOT EXISTS 'users'@'%'   IDENTIFIED BY 'app';
+    CREATE USER IF NOT EXISTS 'posts'@'%'   IDENTIFIED BY 'app';
+    CREATE USER IF NOT EXISTS 'messages'@'%' IDENTIFIED BY 'app';
+    GRANT ALL PRIVILEGES ON gatewaydb.* TO 'gateway'@'%';
+    GRANT ALL PRIVILEGES ON userdb.*    TO 'users'@'%';
+    GRANT ALL PRIVILEGES ON postdb.*    TO 'posts'@'%';
+    GRANT ALL PRIVILEGES ON messagedb.* TO 'messages'@'%';
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  labels: { app: mysql, tier: database }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }      # never run 2 MySQL on the same data
+  selector:
+    matchLabels: { app: mysql }
+  template:
+    metadata:
+      labels: { app: mysql, tier: database }
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          args: ["--innodb-buffer-pool-size=64M", "--performance-schema=OFF"]   # small footprint
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: db-credentials, key: root-password } }
+          ports: [{ containerPort: 3306 }]
+          readinessProbe:
+            exec: { command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p$MYSQL_ROOT_PASSWORD"] }
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { memory: 768Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/mysql }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d, readOnly: true }
+      volumes:
+        - name: data
+          emptyDir: {}        # lab: data is lost when the pod is recreated (no storage class)
+        - name: init
+          secret: { secretName: mysql-init }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+spec:
+  selector: { app: mysql }
+  ports: [{ port: 3306 }]
