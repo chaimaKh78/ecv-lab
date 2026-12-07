@@ -1,0 +1,28 @@
+server:
+  port: ${PORT:8081}
+
+spring:
+  application:
+    name: user-service          # the name other services use to find this one in Eureka
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:3306/${DB_NAME:userdb}
+    username: ${DB_USER:app}
+    password: ${DB_PASSWORD:app}
+    hikari:
+      initialization-fail-timeout: 120000   # wait up to 2 min for MySQL at startup
+  jpa:
+    hibernate.ddl-auto: update   # create/update tables automatically (fine for a lab)
+    open-in-view: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true          # register the pod IP, not a hostname
+    lease-renewal-interval-in-seconds: 10
+
+management:
+  endpoints.web.exposure.include: health,info,prometheus
+  endpoint.health.probes.enabled: true

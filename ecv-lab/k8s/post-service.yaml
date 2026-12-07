@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: post-service
+  labels: { app: post-service, tier: backend }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: post-service }
+  template:
+    metadata:
+      labels: { app: post-service, tier: backend }
+    spec:
+      containers:
+        - name: post-service
+          image: ecv/post-service:1.0.0
+          imagePullPolicy: IfNotPresent    # images are loaded into the nodes, no registry
+          ports: [{ containerPort: 8082 }]
+          env:
+            - { name: EUREKA_URL, value: "http://eureka-server:8761/eureka" }
+            - { name: DB_HOST, value: mysql }
+            - { name: DB_NAME, value: postdb }
+            - { name: DB_USER, value: posts }        # this user can only access its own database
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: db-credentials, key: password } }
+          startupProbe:                    # give the JVM up to 5 min to start
+            httpGet: { path: /actuator/health/liveness, port: 8082 }
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8082 }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8082 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { memory: 768Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: post-service
+spec:
+  selector: { app: post-service }
+  ports: [{ port: 8082, targetPort: 8082 }]
