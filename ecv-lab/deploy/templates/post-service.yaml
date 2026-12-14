@@ -23,6 +23,14 @@ spec:
             - { name: DB_USER, value: posts }        # this user can only access its own database
             - name: DB_PASSWORD
               valueFrom: { secretKeyRef: { name: db-credentials, key: password } }
+            # --- OpenTelemetry: where the Java agent sends traces, metrics and logs ---
+            - { name: OTEL_SERVICE_NAME, value: post-service }
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://grafana-cloud-alloy.monitoring.svc.cluster.local:4318" }
+            - { name: OTEL_EXPORTER_OTLP_PROTOCOL, value: http/protobuf }
+            - { name: OTEL_TRACES_EXPORTER, value: otlp }
+            - { name: OTEL_METRICS_EXPORTER, value: otlp }
+            - { name: OTEL_LOGS_EXPORTER, value: otlp }
+            - { name: OTEL_RESOURCE_ATTRIBUTES, value: "deployment.environment=dev,k8s.namespace.name=ecv-team-x" }
           startupProbe:                    # give the JVM up to 5 min to start
             httpGet: { path: /actuator/health/liveness, port: 8082 }
             periodSeconds: 5
