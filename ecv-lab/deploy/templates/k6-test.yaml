@@ -1,0 +1,44 @@
+# Lab 3 - performance test after every deployment.
+# Argo CD runs this Job as a PostSync hook: after the sync, once every resource is Healthy.
+# k6 runs INSIDE the cluster (no inbound connection needed) and streams results to Grafana Cloud k6.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: k6-script
+data:
+  performance.js: |-
+{{ .Files.Get "k6/performance.js" | indent 4 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-performance-test
+  annotations:
+    argocd.argoproj.io/hook: PostSync                         # run after a successful sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation # delete the previous Job just before the next one
+spec:
+  backoffLimit: 0                # a failed test is a result, not something to retry
+  activeDeadlineSeconds: 900     # safety: stop after 15 min whatever happens
+  template:
+    metadata:
+      labels: { app: k6-performance-test }
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: k6
+          image: grafana/k6:2.4.0          # same version as on the laptop
+          args: ["cloud", "run", "--local-execution", "/scripts/performance.js"]
+          env:
+            - { name: BASE_URL, value: "http://frontend" }   # the frontend Service, same path as a real user
+            - { name: K6_CLOUD_PROJECT_ID, value: "8514782" } # project ecv-team-x
+            - { name: K6_CLOUD_STACK_ID, value: "1745593" }   # stack eloquentsorbet3493
+            - name: K6_CLOUD_TOKEN                            # created by hand, never in Git
+              valueFrom: { secretKeyRef: { name: k6-cloud, key: token } }
+          volumeMounts:
+            - { name: script, mountPath: /scripts, readOnly: true }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+      volumes:
+        - name: script
+          configMap: { name: k6-script }
