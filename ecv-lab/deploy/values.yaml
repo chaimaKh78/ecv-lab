@@ -2,4 +2,4 @@
 # Argo CD (inside the cluster) watches it on GitHub and applies every change.
 # The Harness pipeline updates "tag" after each successful build (= run number).
 registry: chaima199
-tag: "14"
+tag: "15"
