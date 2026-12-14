@@ -1,7 +1,8 @@
-# Harness deployment manifests
+# ECV backend: Helm chart deployed with GitOps (Argo CD)
 
-Used by the Harness service `ecv-backend` (Kubernetes, K8s Manifest + values.yaml).
-Same objects as `../k8s/`, but the images come from Docker Hub
-(`chaima199/ecv-<service>:<run number>`) instead of being loaded into the nodes.
-The namespace comes from the Harness infrastructure definition (`ecv-team-x`).
-The frontend is not here yet: adding its build stage and deployment is the lab exercise.
+- `templates/`: the Kubernetes manifests (MySQL, secrets, Eureka, gateway, user/post/message services).
+- `values.yaml`: **the deployed version**. `tag` = the Harness run number that built the images
+  (`chaima199/ecv-<service>:<tag>` on Docker Hub).
+- Argo CD (namespace `argocd`) watches this folder on GitHub and syncs it into namespace `ecv-team-x`.
+- To deploy a new version: change `tag` and push. To roll back: put the previous tag back and push.
+- The frontend is not in the chart yet (lab exercise).
