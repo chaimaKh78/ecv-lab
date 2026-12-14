@@ -19,12 +19,14 @@ RUN groupadd --system app && useradd --system --gid app --no-create-home app
 
 WORKDIR /app
 COPY --from=build --chown=app:app /app/target/app.jar app.jar
+# NEW ① download the OpenTelemetry Java agent (pinned version)
+ADD --chown=app:app https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.10.0/opentelemetry-javaagent.jar /app/opentelemetry-javaagent.jar
 
 # from here on, everything runs as "app", not root
 USER app
 # Java must respect the container's memory limit (Kubernetes "limits.memory")
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC"
-
+# NEW ② load the agent when Java starts (added to the JVM options you already have)
+ENV JAVA_TOOL_OPTIONS="-javaagent:/app/opentelemetry-javaagent.jar -XX:MaxRAMPercentage=75 -XX:+UseSerialGC"
 # documentation: this service listens on port 8081
 EXPOSE 8081
 
