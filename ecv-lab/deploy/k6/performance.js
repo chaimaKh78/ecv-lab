@@ -1,3 +1,7 @@
+// k6 load test for the ECV app (Lab 3).
+// Laptop:  export K6_CLOUD_PROJECT_ID=8514782
+//          k6 cloud run --local-execution performance.js
+// Cluster: run automatically by the Argo CD PostSync hook (templates/k6-test.yaml) with BASE_URL=http://frontend
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
