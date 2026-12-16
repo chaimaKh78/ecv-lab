@@ -3,6 +3,7 @@ package com.ecvlab.post;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -33,9 +34,14 @@ public class PostController {
 
     @GetMapping
     public List<PostView> list(@RequestParam(required = false) Long authorId,
+                               @RequestParam(defaultValue = "0") int page,    // which page (0 = newest)
+                               @RequestParam(defaultValue = "20") int size,   // posts per page
                                @RequestHeader(value = "X-User-Id", required = false) Long me) {
+        // feed: one page only, never more than 100 posts (was: ALL posts -> P95 28 s in the k6 test)
+        // profile (authorId): still all posts of that user, the gateway counts them for postCount
         List<Post> found = authorId == null
-                ? posts.findAllByOrderByCreatedAtDesc()
+                ? posts.findAllByOrderByCreatedAtDesc(
+                        PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100)))
                 : posts.findByAuthorIdOrderByCreatedAtDesc(authorId);
         return found.stream().map(p -> PostView.of(p, me)).toList();
     }
