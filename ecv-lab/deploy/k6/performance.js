@@ -1,20 +1,17 @@
-// k6 load test for the ECV app (Lab 3).
-// Laptop:  export K6_CLOUD_PROJECT_ID=8514782
-//          k6 cloud run --local-execution performance.js
-// Cluster: run automatically by the Argo CD PostSync hook (templates/k6-test.yaml) with BASE_URL=http://frontend
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 // the frontend (its nginx forwards /auth and /api to the api-gateway).
-// Default = the LoadBalancer IP, reachable from the laptop; inside the cluster the Job sets BASE_URL.
 const BASE_URL = __ENV.BASE_URL || 'http://192.168.56.200';
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 // ② load profile from the guide: ramp up to 2 iterations/second, hold 3 min, ramp down
 export const options = {
+    setupTimeout: '4m',                                 // setup() may wait for the app after a deploy
+  tags: { app_version: __ENV.APP_VERSION || 'local' }, // the "name on the exam paper"
   thresholds: {
-    http_req_duration: ['p(95)<3000'], // 95% of requests faster than 3 s
-    http_req_failed: ['rate<0.01'],    // less than 1% errors
+    'http_req_duration{scenario:load_test}': ['p(95)<3000'],
+    'http_req_failed{scenario:load_test}': ['rate<0.01'],
   },
   scenarios: {
     load_test: {
@@ -35,18 +32,23 @@ export const options = {
 
 // ③ runs ONCE before the test: create 2 users (Alice sends messages to Bob)
 export function setup() {
-  const suffix = Date.now(); // unique names, so the test can run many times
-  const register = (name, display) =>
-    http.post(`${BASE_URL}/auth/register`,
-      JSON.stringify({ username: `${name}_${suffix}`, password: 'secret123', displayName: display }),
-      { headers: JSON_HEADERS });
-
-  const a = register('k6_alice', 'k6 Alice');
-  const b = register('k6_bob', 'k6 Bob');
-  if (a.status !== 201 || b.status !== 201) { // register answers 201 Created
-    throw new Error(`setup failed: register returned ${a.status} / ${b.status}`);
+  // right after a deploy the pods are Ready, but the gateway may need ~1 min to find
+  // the services in Eureka -> try again instead of failing at the first try
+  for (let i = 1; i <= 12; i++) {
+    const suffix = `${Date.now()}_${i}`; // new names each try
+    const register = (name, display) =>
+      http.post(`${BASE_URL}/auth/register`,
+        JSON.stringify({ username: `${name}_${suffix}`, password: 'secret123', displayName: display }),
+        { headers: JSON_HEADERS, timeout: '10s', tags: { name: 'Setup register' } });
+    const a = register('k6_alice', 'k6 Alice');
+    const b = register('k6_bob', 'k6 Bob');
+    if (a.status === 201 && b.status === 201) {
+      return { aliceName: a.json('username'), bobId: b.json('userId') };
+    }
+    console.warn(`setup try ${i}/12: register returned ${a.status} / ${b.status}, retrying in 5 s`);
+    sleep(5);
   }
-  return { aliceName: a.json('username'), bobId: b.json('userId') };
+  throw new Error('setup failed: the app did not accept registrations for ~3 min');
 }
 
 // ④ one user journey, repeated for the whole test
